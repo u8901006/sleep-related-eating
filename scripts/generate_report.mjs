@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 const API_BASE = 'https://integrate.api.nvidia.com/v1';
-const MODELS = ['nvidia/nemotron-3-super-120b-a12b', 'nvidia/nemotron-3-nano-30b-a3b'];
+const PRIMARY_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+const BACKUP_MODEL = 'mistralai/mistral-large-4-1t-a52b';
+const MODELS = [PRIMARY_MODEL, BACKUP_MODEL];
 const MAX_TOKENS = 16384;
 const TIMEOUT_MS = 480_000;
 const MAX_RETRIES = 3;
@@ -155,11 +157,11 @@ async function callNvidiaAPI(apiKey, papers) {
               { role: 'system', content: SYSTEM_PROMPT },
               { role: 'user', content: userPrompt },
             ],
-            temperature: 1.0,
-            top_p: 0.95,
+            temperature: model === PRIMARY_MODEL ? 1.0 : 0.5,
+            top_p: model === PRIMARY_MODEL ? 0.95 : 1.0,
             max_tokens: MAX_TOKENS,
             stream: false,
-            chat_template_kwargs: { enable_thinking: false },
+            ...(model === PRIMARY_MODEL ? { chat_template_kwargs: { enable_thinking: false } } : {}),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
